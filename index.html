@@ -11,7 +11,7 @@
     <link rel="manifest" href="manifest.json">
     <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
     <link rel="apple-touch-icon" href="apple-touch-icon.png">
-    <title>英語學習筆記本 v2.62.0 - 語音與 AI 升級版</title>
+    <title>英語學習筆記本 v2.62.1 - 語音與 AI 升級版</title>
     <script>try{var z=parseFloat(localStorage.getItem("eng_zoom"));if(z>=0.8&&z<=1.6)document.documentElement.style.setProperty("--z",z)}catch(e){}try{var t=localStorage.getItem("eng_theme");if(t==="light"||t==="dark")document.documentElement.setAttribute("data-theme",t)}catch(e){}</script>
     <script src="sortable.min.js"></script>
     <script src="native.js"></script>
@@ -1295,7 +1295,7 @@
 
     <div class="sticky-top-bar">
         <div class="header-container">
-            <h2><img src="icon-192.png" alt="" onerror="this.remove()">英語學習筆記本</h2><span class="version-tag">v2.62.0</span><span class="sync-badge" id="syncBadge" onclick="openSyncModal()"></span>
+            <h2><img src="icon-192.png" alt="" onerror="this.remove()">英語學習筆記本</h2><span class="version-tag">v2.62.1</span><span class="sync-badge" id="syncBadge" onclick="openSyncModal()"></span>
             <div class="menu-wrapper">
                 <button class="three-dots-btn" onclick="toggleDropdown(event)">⋮</button>
                 <div class="dropdown-menu" id="dropdownMenu">
@@ -3485,7 +3485,23 @@ ${ENRICH_RULES}
             const item = player.list[player.idx]; if (!item) return;
             if (scroll) flushRender();
             const row = document.querySelector(`.grandtask-row[data-id="${item.id}"]`);
-            if (row) { row.classList.add('playing'); if (scroll && row.offsetParent && document.visibilityState === 'visible') row.scrollIntoView({ behavior: 'smooth', block: 'center' }); }
+            if (row) { row.classList.add('playing'); if (scroll && row.offsetParent && document.visibilityState === 'visible') scrollToCenter(row); }
+        }
+
+        // v2.62.1：畫面外的單字用 content-visibility 先不排版，高度是估的（180px），平滑捲動會停在錯的位置。
+        // 改成直接捲過去，等畫面把沿途的單字排好後再校正，直到位置不再變動（最多 6 次）
+        let scrollToken = 0;
+        function scrollToCenter(el) {
+            const token = ++scrollToken; let n = 0, lastTop = null;
+            const go = () => {
+                if (token !== scrollToken || !el.isConnected) return;
+                el.scrollIntoView({ block: 'center' });
+                const top = el.getBoundingClientRect().top;
+                if (lastTop !== null && Math.abs(top - lastTop) < 2) return;
+                lastTop = top;
+                if (++n < 6) requestAnimationFrame(() => requestAnimationFrame(go));
+            };
+            go();
         }
 
         function playerJump(delta) {
@@ -6252,7 +6268,7 @@ issues 最多 4 項；如果全部正確，issues 給空陣列，並給進階建
                 flushRender();
                 const el = document.querySelector(sel); if (!el) return;
                 const target = r.type === 'topic' ? el.querySelector('.task-row') : r.type === 'ex' ? el : el.querySelector('.subtask-row');
-                target.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                scrollToCenter(target);
                 target.classList.remove('flash'); void target.offsetWidth; target.classList.add('flash');
                 setTimeout(() => target.classList.remove('flash'), 2200);
             });
@@ -7985,7 +8001,7 @@ ${items.map((x, i) => `#${i + 1} ${x.text}`).join('\n')}
             requestAnimationFrame(() => {
                 flushRender();
                 const el = document.querySelector(`.subtask-item[data-id="${subId}"] .subtask-row`); if (!el) return;
-                el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                scrollToCenter(el);
                 el.classList.remove('flash'); void el.offsetWidth; el.classList.add('flash');
                 setTimeout(() => el.classList.remove('flash'), 2200);
             });
