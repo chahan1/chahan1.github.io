@@ -11,7 +11,7 @@
     <link rel="manifest" href="manifest.json">
     <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
     <link rel="apple-touch-icon" href="apple-touch-icon.png">
-    <title>英語學習筆記本 v2.62.1 - 語音與 AI 升級版</title>
+    <title>英語學習筆記本 v2.63.0 - 語音與 AI 升級版</title>
     <script>try{var z=parseFloat(localStorage.getItem("eng_zoom"));if(z>=0.8&&z<=1.6)document.documentElement.style.setProperty("--z",z)}catch(e){}try{var t=localStorage.getItem("eng_theme");if(t==="light"||t==="dark")document.documentElement.setAttribute("data-theme",t)}catch(e){}</script>
     <script src="sortable.min.js"></script>
     <script src="native.js"></script>
@@ -1084,6 +1084,30 @@
         .bk-status .warn { color: var(--c-b06000); font-weight: 600; }
         .sync-badge { font-size: calc(11px * var(--z)); margin-left: calc(4px * var(--z)); margin-right: auto; display: inline-flex; align-items: center; gap: calc(2px * var(--z)); padding: 1px calc(6px * var(--z)); border-radius: calc(9px * var(--z)); cursor: pointer; font-weight: 600; vertical-align: middle; }
         .sync-badge:empty { display: none; }
+        /* v2.63.0 連續簽到 */
+        .streak-badge { font-size: calc(11px * var(--z)); margin-left: calc(4px * var(--z)); display: inline-flex; align-items: center; gap: calc(2px * var(--z)); padding: 1px calc(7px * var(--z)); border-radius: calc(9px * var(--z)); cursor: pointer; font-weight: 700; background: rgba(255,120,0,.14); color: #e8590c; position: relative; white-space: nowrap; }
+        .streak-badge.pending { background: rgba(128,128,128,.14); color: var(--c-5f6368, #777); }
+        .streak-badge.pending::after { content: ''; position: absolute; top: -2px; right: -2px; width: calc(7px * var(--z)); height: calc(7px * var(--z)); border-radius: 50%; background: #e8590c; animation: stkPulse 1.6s ease-in-out infinite; }
+        @keyframes stkPulse { 0%,100% { transform: scale(1); opacity: 1; } 50% { transform: scale(1.5); opacity: .45; } }
+        .stk-hero { text-align: center; padding: calc(6px * var(--z)) 0 calc(10px * var(--z)); }
+        .stk-hero .n { font-size: calc(46px * var(--z)); font-weight: 800; color: #e8590c; line-height: 1.1; }
+        .stk-hero .n.zero { color: #999; }
+        .stk-hero .l { font-size: calc(13px * var(--z)); opacity: .8; }
+        .stk-msg { text-align: center; font-size: calc(13.5px * var(--z)); margin: calc(4px * var(--z)) 0 calc(12px * var(--z)); line-height: 1.5; }
+        .stk-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: calc(6px * var(--z)); margin-bottom: calc(12px * var(--z)); }
+        .stk-stats div { text-align: center; background: rgba(128,128,128,.09); border-radius: calc(8px * var(--z)); padding: calc(6px * var(--z)) 2px; }
+        .stk-stats b { display: block; font-size: calc(17px * var(--z)); }
+        .stk-stats small { font-size: calc(11px * var(--z)); opacity: .75; }
+        .stk-goal { font-size: calc(12px * var(--z)); margin-bottom: calc(12px * var(--z)); }
+        .stk-bar { height: calc(8px * var(--z)); border-radius: 4px; background: rgba(128,128,128,.18); overflow: hidden; margin-top: 4px; }
+        .stk-bar i { display: block; height: 100%; background: linear-gradient(90deg, #ffa94d, #e8590c); border-radius: 4px; }
+        .stk-cal { display: grid; grid-template-columns: repeat(7, 1fr); gap: calc(4px * var(--z)); margin-bottom: calc(10px * var(--z)); }
+        .stk-cal span { aspect-ratio: 1; display: flex; align-items: center; justify-content: center; border-radius: calc(6px * var(--z)); font-size: calc(11px * var(--z)); background: rgba(128,128,128,.09); }
+        .stk-cal span.wd { background: none; opacity: .6; aspect-ratio: auto; }
+        .stk-cal span.on { background: #ffa94d; color: #fff; font-weight: 700; }
+        .stk-cal span.shield { background: rgba(80,140,255,.25); }
+        .stk-cal span.today { outline: 2px solid #e8590c; outline-offset: -2px; }
+        .stk-cal span.empty { background: none; }
         .header-container .version-tag:has(+ .sync-badge:not(:empty)) { margin-right: 0; }
         .sync-badge.st-idle { background: var(--c-e6f4ea); color: var(--c-137333); }
         .sync-badge.st-pushing, .sync-badge.st-loading { background: var(--c-e8f0fe); color: var(--c-1a5fb4); }
@@ -1295,7 +1319,7 @@
 
     <div class="sticky-top-bar">
         <div class="header-container">
-            <h2><img src="icon-192.png" alt="" onerror="this.remove()">英語學習筆記本</h2><span class="version-tag">v2.62.1</span><span class="sync-badge" id="syncBadge" onclick="openSyncModal()"></span>
+            <h2><img src="icon-192.png" alt="" onerror="this.remove()">英語學習筆記本</h2><span class="version-tag">v2.63.0</span><span class="streak-badge pending" id="streakBadge" onclick="openStreakModal()" title="連續簽到">🔥 0</span><span class="sync-badge" id="syncBadge" onclick="openSyncModal()"></span>
             <div class="menu-wrapper">
                 <button class="three-dots-btn" onclick="toggleDropdown(event)">⋮</button>
                 <div class="dropdown-menu" id="dropdownMenu">
@@ -1979,6 +2003,14 @@
     </div>
 
     <!-- 雲端同步 -->
+    <div id="streakModal" class="modal-overlay play-modal" onclick="if(event.target===this) closeStreakModal()">
+        <div class="modal-content">
+            <div class="pm-title"><h3>🔥 連續簽到</h3><button class="pm-close" onclick="closeStreakModal()">×</button></div>
+            <div id="streakBody"></div>
+            <div class="pm-hint">什麼算簽到：播放例句、克漏字、口說回想、朗讀，或新增單字，一天做到一次就算（手機和電腦的紀錄會合併）。<br>🛡️ 保護卡：每連續 7 天得到一張，最多存 2 張。哪天忘了練，會自動用掉一張，連續天數不會中斷。</div>
+        </div>
+    </div>
+
     <div id="syncModal" class="modal-overlay play-modal" onclick="if(event.target===this) closeSyncModal()">
         <div class="modal-content">
             <div class="pm-title"><h3>☁️ 雲端同步</h3><button class="pm-close" onclick="closeSyncModal()">×</button></div>
@@ -4959,11 +4991,13 @@ ${ENRICH_RULES}
         try { daily = JSON.parse(localStorage.getItem(DAILY_KEY)) || {}; } catch (e) {}
         function bumpDaily(field, n = 1) {
             const k = dayKey(Date.now());
+            const firstToday = !streakDayActive(daily[k]) && typeof dailyRemote !== 'undefined' && !Object.values(dailyRemote).some(src => streakDayActive(src[k]));
             daily[k] = daily[k] || { p: 0, q: 0, r: 0 };
             daily[k][field] = (daily[k][field] || 0) + n;
             // v2.59.0 每日紀錄不再只留 120 天，全部保留（一天約 30 字元，十年約 100 KB）
             try { localStorage.setItem(DAILY_KEY, JSON.stringify(daily)); } catch (e) {}
             if (typeof syncPushDailySoon === 'function') syncPushDailySoon();
+            if (firstToday && n > 0) streakCheckIn(); else refreshStreakBadge();
         }
         function findGrand(id) {
             for (const t of tasks) for (const s of t.subtasks) { const g = s.grandtasks.find(x => x.id === id); if (g) return { g, s, t }; }
@@ -5943,7 +5977,7 @@ ${words.map((w, k) => `#${k + 1} ${w}`).join('\n')}
             } else {
                 rd.done.add(id);
                 const f = findGrand(id);
-                if (f) { f.g.readCount = (f.g.readCount || 0) + 1; f.g.lastReadAt = Date.now(); refreshBadge(id); saveQuiet(); }
+                if (f) { f.g.readCount = (f.g.readCount || 0) + 1; f.g.lastReadAt = Date.now(); refreshBadge(id); saveQuiet(); bumpDaily('o'); }
                 if (!stay && readSettings.view === 'card' && rd.i < rd.list.length - 1) { rd.i++; }
             }
             renderReading();
@@ -7080,6 +7114,7 @@ ${items.map((x, i) => `#${i + 1} ${x.text}`).join('\n')}
             if (r.del) delete dailyRemote[r.id];
             else { try { dailyRemote[r.id] = JSON.parse(r.data) || {}; } catch (e) { return; } }
             if (document.body.classList.contains('report-open')) renderReport();
+            refreshStreakBadge();
         }
         let dailyPushTimer = null;
         function syncPushDailySoon() { if (!syncState.on || !sync.ready) return; clearTimeout(dailyPushTimer); dailyPushTimer = setTimeout(syncPushDaily, 5000); }
@@ -7106,6 +7141,81 @@ ${items.map((x, i) => `#${i + 1} ${x.text}`).join('\n')}
             });
             return out;
         }
+
+        // ================= v2.63.0 連續簽到 =================
+        // 依每日學習紀錄（含其他裝置）計算；不另外存資料，換手機、同步都不會算錯
+        const STREAK_MILESTONES = [3, 7, 14, 21, 30, 50, 75, 100, 150, 200, 250, 300, 365, 500, 730, 1000, 1500, 2000];
+        const STREAK_CARD_EVERY = 7, STREAK_CARD_MAX = 2;
+        function streakDayActive(o) { if (!o) return false; for (const f in o) if (Number(o[f]) > 0) return true; return false; }
+        function streakInfo() {
+            const all = reportDaily(), on = new Set(Object.keys(all).filter(k => streakDayActive(all[k])));
+            const today = dayKey(Date.now()), doneToday = on.has(today);
+            const info = { cur: 0, best: 0, total: on.size, cards: 0, doneToday, on, shield: new Set(), next: 0 };
+            if (!on.size) { info.next = STREAK_MILESTONES[0]; return info; }
+            const first = [...on].sort()[0].split('-').map(Number);
+            const d = new Date(first[0], first[1] - 1, first[2]);
+            let cur = 0, best = 0, cards = 0, since = 0;
+            const hit = () => { cur++; since++; if (since >= STREAK_CARD_EVERY) { since = 0; cards = Math.min(STREAK_CARD_MAX, cards + 1); } best = Math.max(best, cur); };
+            for (let k = dayKey(d.getTime()); k < today; d.setDate(d.getDate() + 1), k = dayKey(d.getTime())) {
+                if (on.has(k)) hit();
+                else if (cur > 0 && cards > 0) { cards--; info.shield.add(k); }
+                else { cur = 0; since = 0; }
+            }
+            if (doneToday) hit();
+            Object.assign(info, { cur, best, cards });
+            info.next = STREAK_MILESTONES.find(m => m > cur) || (Math.floor(cur / 500) + 1) * 500;
+            return info;
+        }
+        function refreshStreakBadge() {
+            const el = document.getElementById('streakBadge'); if (!el) return;
+            const s = streakInfo();
+            el.textContent = `🔥 ${s.cur}`;
+            el.classList.toggle('pending', !s.doneToday);
+            el.title = s.doneToday ? `連續簽到 ${s.cur} 天（今天已簽到）` : s.cur ? `連續 ${s.cur} 天，今天還沒練習` : '今天練習一下就能開始連續簽到';
+            if (document.getElementById('streakModal').style.display === 'flex') renderStreakModal(s);
+        }
+        function streakCheckIn() {
+            const s = streakInfo(); refreshStreakBadge();
+            const y = new Date(); y.setDate(y.getDate() - 1);
+            const shieldNote = s.shield.has(dayKey(y.getTime())) ? '\n🛡️ 昨天沒練，自動用掉一張保護卡，紀錄保住了' : '';
+            if (STREAK_MILESTONES.includes(s.cur)) {
+                showToast(`🎉 太棒了！連續簽到 ${s.cur} 天！\n${s.cur >= s.best && s.cur > 7 ? '這是你的最長紀錄 🏆\n' : ''}下一個目標：${s.next} 天${shieldNote}`, 5000);
+            } else if (s.cur <= 1) {
+                showToast(s.best > 1 ? `🔥 今天簽到！新的連續紀錄從今天開始\n上次最長 ${s.best} 天，一起超越它` : '🔥 今天簽到！連續第 1 天，明天再來就是 2 天', 3500);
+            } else {
+                showToast(`🔥 簽到成功：連續第 ${s.cur} 天！\n再 ${s.next - s.cur} 天就到 ${s.next} 天${shieldNote}`, 3500);
+            }
+        }
+        function streakMsg(s) {
+            if (s.doneToday) return `✅ 今天已經簽到了！<br>明天再來，就是連續第 <b>${s.cur + 1}</b> 天`;
+            if (s.cur > 0) return `⏰ 今天還沒練習<br>播一句例句就能簽到，保住連續 <b>${s.cur}</b> 天${s.cards ? `<br><small>（今天沒練會用掉一張保護卡）</small>` : ''}`;
+            if (s.best > 0) return `重新出發！上次最長連續 <b>${s.best}</b> 天<br>今天播一句例句，就是新紀錄的第 1 天`;
+            return '今天播一句例句，就能開始連續簽到的第 1 天 💪';
+        }
+        function renderStreakModal(s = streakInfo()) {
+            const today = new Date(); today.setHours(0, 0, 0, 0);
+            const start = new Date(today); start.setDate(start.getDate() - 28 - today.getDay());
+            let cal = ['日', '一', '二', '三', '四', '五', '六'].map(w => `<span class="wd">${w}</span>`).join('');
+            for (const d = new Date(start); d <= today; d.setDate(d.getDate() + 1)) {
+                const k = dayKey(d.getTime()), isToday = d.getTime() === today.getTime();
+                const cls = (s.on.has(k) ? 'on' : s.shield.has(k) ? 'shield' : '') + (isToday ? ' today' : '');
+                cal += `<span class="${cls}" title="${k}">${s.shield.has(k) && !s.on.has(k) ? '🛡️' : d.getDate()}</span>`;
+            }
+            const prev = [0, ...STREAK_MILESTONES].filter(m => m <= s.cur).pop() || 0;
+            const pct = Math.round(Math.max(0, Math.min(1, (s.cur - prev) / (s.next - prev))) * 100);
+            document.getElementById('streakBody').innerHTML = `
+                <div class="stk-hero"><div class="n${s.cur ? '' : ' zero'}">🔥 ${s.cur}</div><div class="l">連續簽到天數</div></div>
+                <div class="stk-msg">${streakMsg(s)}</div>
+                <div class="stk-stats"><div><b>${s.best}</b><small>最長連續</small></div><div><b>${s.total}</b><small>累計天數</small></div><div><b>${'🛡️'.repeat(s.cards) || '—'}</b><small>保護卡 ${s.cards}/${STREAK_CARD_MAX}</small></div></div>
+                <div class="stk-goal">🎯 下一個目標：連續 <b>${s.next}</b> 天（還差 ${s.next - s.cur} 天）<div class="stk-bar"><i style="width:${pct}%"></i></div></div>
+                <div class="stk-cal">${cal}</div>
+                ${s.doneToday ? '' : '<button class="tool-card" onclick="closeStreakModal(); openPlayModal()"><i>▶</i><span><b>現在去練習</b><small>播放例句，完成今天的簽到</small></span></button>'}`;
+        }
+        function openStreakModal() { renderStreakModal(); document.getElementById('streakModal').style.display = 'flex'; }
+        function closeStreakModal() { document.getElementById('streakModal').style.display = 'none'; }
+        // 跨過午夜、或從背景回到 App 時更新
+        document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') refreshStreakBadge(); });
+        setInterval(refreshStreakBadge, 60000);
 
         // ---- 收到雲端（另一台裝置）的改動 ----
         function syncApplyRemote(list, isInitial) {
@@ -8037,6 +8147,7 @@ ${items.map((x, i) => `#${i + 1} ${x.text}`).join('\n')}
         async function insertNewSub(task, text, opts = {}) {
             const mainTaskId = task.id;
             const subId = newId();
+            bumpDaily('w');   // v2.63.0 新增單字也算簽到
 
             // 離線：先存起來，標記為「待補齊」，上線後自動查詢
             if (!navigator.onLine) {
@@ -8720,7 +8831,7 @@ ${PT_JSON_SPEC}${ptStyleNote()}`);
             } catch (e) { console.error("拖曳功能初始化失敗:", e); }
         }
 
-        initViewToggles(); initHideExCnBtn(); initTimeBtn(); initToggleBtn(); renderTasks({ progressive: true }); checkBackupReminder();
+        initViewToggles(); initHideExCnBtn(); initTimeBtn(); initToggleBtn(); renderTasks({ progressive: true }); checkBackupReminder(); refreshStreakBadge();
         setTimeout(() => processPendingAI(), 2000);   // 開啟 App 時若有網路，自動補齊
         localStorage.removeItem('eng_drive');
         updateUndoProof();          // 舊版「Google Drive 自動備份」設定已移除
