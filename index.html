@@ -11,7 +11,7 @@
     <link rel="manifest" href="manifest.json">
     <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
     <link rel="apple-touch-icon" href="apple-touch-icon.png">
-    <title>英語學習筆記本 v2.63.1 - 語音與 AI 升級版</title>
+    <title>英語學習筆記本 v2.64.0 - 語音與 AI 升級版</title>
     <script>try{var z=parseFloat(localStorage.getItem("eng_zoom"));if(z>=0.8&&z<=1.6)document.documentElement.style.setProperty("--z",z)}catch(e){}try{var t=localStorage.getItem("eng_theme");if(t==="light"||t==="dark")document.documentElement.setAttribute("data-theme",t)}catch(e){}</script>
     <script src="sortable.min.js"></script>
     <script src="native.js"></script>
@@ -1086,6 +1086,8 @@
         .sync-badge:empty { display: none; }
         /* v2.63.0 連續簽到 */
         .streak-badge { font-size: calc(11px * var(--z)); margin-left: calc(4px * var(--z)); display: inline-flex; align-items: center; gap: calc(2px * var(--z)); padding: 1px calc(7px * var(--z)); border-radius: calc(9px * var(--z)); cursor: pointer; font-weight: 700; background: rgba(255,120,0,.14); color: #e8590c; position: relative; white-space: nowrap; }
+        .live-badge { font-size: calc(11px * var(--z)); margin-left: calc(4px * var(--z)); display: inline-flex; align-items: center; padding: 1px calc(7px * var(--z)); border-radius: calc(9px * var(--z)); cursor: pointer; font-weight: 700; background: rgba(66,133,244,.14); color: #1a73e8; white-space: nowrap; }
+        .live-badge[hidden] { display: none; }
         .streak-badge.pending { background: rgba(128,128,128,.14); color: var(--c-5f6368, #777); }
         .streak-badge.pending::after { content: ''; position: absolute; top: -2px; right: -2px; width: calc(7px * var(--z)); height: calc(7px * var(--z)); border-radius: 50%; background: #e8590c; animation: stkPulse 1.6s ease-in-out infinite; }
         @keyframes stkPulse { 0%,100% { transform: scale(1); opacity: 1; } 50% { transform: scale(1.5); opacity: .45; } }
@@ -1319,7 +1321,7 @@
 
     <div class="sticky-top-bar">
         <div class="header-container">
-            <h2><img src="icon-192.png" alt="" onerror="this.remove()">英語學習筆記本</h2><span class="version-tag">v2.63.1</span><span class="streak-badge pending" id="streakBadge" onclick="openStreakModal()" title="連續簽到">🔥 0</span><span class="sync-badge" id="syncBadge" onclick="openSyncModal()"></span>
+            <h2><img src="icon-192.png" alt="" onerror="this.remove()">英語學習筆記本</h2><span class="version-tag">v2.64.0</span><span class="streak-badge pending" id="streakBadge" onclick="openStreakModal()" title="連續簽到">🔥 0</span><span class="sync-badge" id="syncBadge" onclick="openSyncModal()"></span><span class="live-badge" id="liveBadge" onclick="openGeminiLive()" title="叫出 Gemini Live 口說練習" hidden>🎙️ Live</span>
             <div class="menu-wrapper">
                 <button class="three-dots-btn" onclick="toggleDropdown(event)">⋮</button>
                 <div class="dropdown-menu" id="dropdownMenu">
@@ -7658,6 +7660,18 @@ ${items.map((x, i) => `#${i + 1} ${x.text}`).join('\n')}
         const SNOOZE_KEY = 'eng_backupSnoozeUntil';
         const BACKUP_REMIND_DAYS = 7;
 
+        // v2.64.0：🎙️ Live 鍵（只在 Android App 顯示）：暫停播放 → 叫出 Gemini → 使用者點「與 Live 分享螢幕」
+        function openGeminiLive() {
+            if (!window.nativeApp) return;
+            if (nativeApp.version < 8) return showToast('請先更新 App（播放設定裡「檢查 App 更新」），新版才有這個功能', 3500);
+            try { if (player.open && player.playing) { if (player.mode === 'ai') { if (aiAudio) aiPauseSelf(); player.playing = false; updatePlayerView(); } else playerPause(); } } catch (e) {}
+            const r = nativeApp.openGemini();
+            if (r === 'assist') showToast('在 Gemini 視窗點「與 Live 分享螢幕」→「開始」，就能看著筆記對話', 5000);
+            else if (r === 'app') showToast('已打開 Gemini App；想讓它看到筆記，改用長按電源鍵叫出 Gemini 再點「與 Live 分享螢幕」', 6000);
+            else showToast('找不到 Gemini，請先安裝 Gemini App，並在手機設定把預設助理設成 Gemini', 5000);
+        }
+        if (window.nativeApp) { const showLive = () => { const b = document.getElementById('liveBadge'); if (b) b.hidden = false; }; if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', showLive); else showLive(); }
+
         function showToast(msg, ms = 2500) {
             let t = document.getElementById('toast');
             if (!t) { t = document.createElement('div'); t.id = 'toast'; t.className = 'toast'; document.body.appendChild(t); }
@@ -8662,7 +8676,7 @@ ${PT_JSON_SPEC}${ptStyleNote()}`);
             ptBusy = true;
             const t = ptEnsureTopic();
             const have = t.subtasks.map(s => cleanForSpeech(s.text) || s.text).slice(0, 200);
-            // v2.63.1：每天輪一個日常生活情境，讓句型多樣但仍是口語高頻（手動新增則隨機挑情境）
+            // v2.64.0：每天輪一個日常生活情境，讓句型多樣但仍是口語高頻（手動新增則隨機挑情境）
             const dayNo = Math.floor(new Date(new Date().toDateString()).getTime() / 86400000);
             const scene = PT_SCENES[(manual ? Math.floor(Math.random() * PT_SCENES.length) : dayNo) % PT_SCENES.length];
             if (manual) { closePatternModal(); showToast('🧩 AI 正在挑選句型…', 2500); }

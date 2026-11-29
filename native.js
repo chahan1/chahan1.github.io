@@ -20,6 +20,8 @@
         setMix(m) { try { localStorage.setItem(MIX_KEY, m); } catch (e) {} call('setMix', m); },
         media(info) { call('media', info ? JSON.stringify(info) : ''); },
         // share=true：存進「下載」後跳出分享選單（選 Google Drive 就會存到雲端）
+        // v2.64.0：叫出 Gemini（原生版本 8 起）；回傳 assist / app / none
+        openGemini() { return call('openGemini') || 'none'; },
         saveFile(name, mime, text, share) { return call('saveFile', name, mime, text, !!share) === true; },
         // 原生 Google 登入：成功回傳 { token, email }；取消時丟出 code = 'cancel'
         googleLogin(clientId) {
