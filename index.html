@@ -11,7 +11,7 @@
     <link rel="manifest" href="manifest.json">
     <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
     <link rel="apple-touch-icon" href="apple-touch-icon.png">
-    <title>英語學習筆記本 v2.64.0 - 語音與 AI 升級版</title>
+    <title>英語學習筆記本 v2.64.1 - 語音與 AI 升級版</title>
     <script>try{var z=parseFloat(localStorage.getItem("eng_zoom"));if(z>=0.8&&z<=1.6)document.documentElement.style.setProperty("--z",z)}catch(e){}try{var t=localStorage.getItem("eng_theme");if(t==="light"||t==="dark")document.documentElement.setAttribute("data-theme",t)}catch(e){}</script>
     <script src="sortable.min.js"></script>
     <script src="native.js"></script>
@@ -1321,7 +1321,7 @@
 
     <div class="sticky-top-bar">
         <div class="header-container">
-            <h2><img src="icon-192.png" alt="" onerror="this.remove()">英語學習筆記本</h2><span class="version-tag">v2.64.0</span><span class="streak-badge pending" id="streakBadge" onclick="openStreakModal()" title="連續簽到">🔥 0</span><span class="sync-badge" id="syncBadge" onclick="openSyncModal()"></span><span class="live-badge" id="liveBadge" onclick="openGeminiLive()" title="叫出 Gemini Live 口說練習" hidden>🎙️ Live</span>
+            <h2><img src="icon-192.png" alt="" onerror="this.remove()">英語學習筆記本</h2><span class="version-tag">v2.64.1</span><span class="streak-badge pending" id="streakBadge" onclick="openStreakModal()" title="連續簽到">🔥 0</span><span class="sync-badge" id="syncBadge" onclick="openSyncModal()"></span><span class="live-badge" id="liveBadge" onclick="openGeminiLive()" title="叫出 Gemini Live 口說練習" hidden>🎙️ Live</span>
             <div class="menu-wrapper">
                 <button class="three-dots-btn" onclick="toggleDropdown(event)">⋮</button>
                 <div class="dropdown-menu" id="dropdownMenu">
@@ -7660,15 +7660,14 @@ ${items.map((x, i) => `#${i + 1} ${x.text}`).join('\n')}
         const SNOOZE_KEY = 'eng_backupSnoozeUntil';
         const BACKUP_REMIND_DAYS = 7;
 
-        // v2.64.0：🎙️ Live 鍵（只在 Android App 顯示）：暫停播放 → 叫出 Gemini → 使用者點「與 Live 分享螢幕」
+        // v2.64.0：🎙️ Live 鍵（只在 Android App 顯示）；v2.64.1 改成直接打開 Gemini App（原生版本 9）
         function openGeminiLive() {
             if (!window.nativeApp) return;
-            if (nativeApp.version < 8) return showToast('請先更新 App（播放設定裡「檢查 App 更新」），新版才有這個功能', 3500);
+            if (nativeApp.version < 9) return showToast('請先更新 App（播放設定裡「檢查 App 更新」），新版才會直接打開 Gemini', 3500);
             try { if (player.open && player.playing) { if (player.mode === 'ai') { if (aiAudio) aiPauseSelf(); player.playing = false; updatePlayerView(); } else playerPause(); } } catch (e) {}
             const r = nativeApp.openGemini();
-            if (r === 'assist') showToast('在 Gemini 視窗點「與 Live 分享螢幕」→「開始」，就能看著筆記對話', 5000);
-            else if (r === 'app') showToast('已打開 Gemini App；想讓它看到筆記，改用長按電源鍵叫出 Gemini 再點「與 Live 分享螢幕」', 6000);
-            else showToast('找不到 Gemini，請先安裝 Gemini App，並在手機設定把預設助理設成 Gemini', 5000);
+            if (r === 'app') showToast('在 Gemini 點 Live →「分享螢幕」→「開始」，再切回記事本就能看著筆記對話', 6000);
+            else showToast('手機裡找不到 Gemini App，請先到 Play 商店安裝 Gemini', 5000);
         }
         if (window.nativeApp) { const showLive = () => { const b = document.getElementById('liveBadge'); if (b) b.hidden = false; }; if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', showLive); else showLive(); }
 
