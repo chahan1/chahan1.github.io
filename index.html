@@ -11,7 +11,7 @@
     <link rel="manifest" href="manifest.json">
     <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
     <link rel="apple-touch-icon" href="apple-touch-icon.png">
-    <title>英語學習筆記本 v2.63.0 - 語音與 AI 升級版</title>
+    <title>英語學習筆記本 v2.63.1 - 語音與 AI 升級版</title>
     <script>try{var z=parseFloat(localStorage.getItem("eng_zoom"));if(z>=0.8&&z<=1.6)document.documentElement.style.setProperty("--z",z)}catch(e){}try{var t=localStorage.getItem("eng_theme");if(t==="light"||t==="dark")document.documentElement.setAttribute("data-theme",t)}catch(e){}</script>
     <script src="sortable.min.js"></script>
     <script src="native.js"></script>
@@ -1319,7 +1319,7 @@
 
     <div class="sticky-top-bar">
         <div class="header-container">
-            <h2><img src="icon-192.png" alt="" onerror="this.remove()">英語學習筆記本</h2><span class="version-tag">v2.63.0</span><span class="streak-badge pending" id="streakBadge" onclick="openStreakModal()" title="連續簽到">🔥 0</span><span class="sync-badge" id="syncBadge" onclick="openSyncModal()"></span>
+            <h2><img src="icon-192.png" alt="" onerror="this.remove()">英語學習筆記本</h2><span class="version-tag">v2.63.1</span><span class="streak-badge pending" id="streakBadge" onclick="openStreakModal()" title="連續簽到">🔥 0</span><span class="sync-badge" id="syncBadge" onclick="openSyncModal()"></span>
             <div class="menu-wrapper">
                 <button class="three-dots-btn" onclick="toggleDropdown(event)">⋮</button>
                 <div class="dropdown-menu" id="dropdownMenu">
@@ -8650,19 +8650,34 @@ ${PT_JSON_SPEC}${ptStyleNote()}`);
         }
         const isPatternTopic = topicId => { const t = findMain(topicId); return !!(t && t.patternTopic); };
 
+        const PT_SCENES = ['making plans and inviting people', 'asking for and offering help', 'reacting to news and expressing feelings', 'talking about what happened (past experiences)',
+            'small problems and complaining politely', 'eating out, ordering and shopping', 'giving opinions and suggestions', 'small talk with friends and neighbors',
+            'family and home life', 'asking why and explaining reasons', 'making polite requests and asking permission', 'agreeing, disagreeing and hesitating',
+            'habits, routines and how often', 'changing plans, cancelling and being late', 'comparing and making choices', 'apologizing, thanking and replying',
+            'checking you understood and asking someone to repeat', 'talking about the future, guesses and possibilities'];
         async function generatePattern(manual) {
             if (ptBusy) return;
             if (!navigator.onLine) { if (manual) showToast('📴 目前離線，無法用 AI 產生句型'); return; }
             if (!hasTextKey()) { if (manual) openKeyModal(); return; }
             ptBusy = true;
             const t = ptEnsureTopic();
-            const have = t.subtasks.map(s => cleanForSpeech(s.text) || s.text).slice(0, 80);
+            const have = t.subtasks.map(s => cleanForSpeech(s.text) || s.text).slice(0, 200);
+            // v2.63.1：每天輪一個日常生活情境，讓句型多樣但仍是口語高頻（手動新增則隨機挑情境）
+            const dayNo = Math.floor(new Date(new Date().toDateString()).getTime() / 86400000);
+            const scene = PT_SCENES[(manual ? Math.floor(Math.random() * PT_SCENES.length) : dayNo) % PT_SCENES.length];
             if (manual) { closePatternModal(); showToast('🧩 AI 正在挑選句型…', 2500); }
             try {
                 const d = await aiJSON(`You are an English teacher for a Taiwanese adult learner (native Mandarin, level about ${ptLevel()}) who wants to SPEAK natural everyday English.
-Pick ONE important, high-frequency English sentence pattern that native speakers really use in daily conversation or at work.
-Do NOT pick any of these (already learned): ${JSON.stringify(have)}.
-Write the pattern with placeholders, e.g. "It's worth + V-ing", "I was about to + V when ...", "The thing is, ...".
+Pick ONE sentence pattern that native speakers use VERY often in casual SPOKEN English in everyday life (talking with family, friends, neighbors, shop staff), the kind heard many times a day in real conversation, TV dramas or podcasts.
+Today's situation: ${scene}. Choose a pattern that is typical for this situation (it may also be used in other situations).
+Rules:
+- High frequency in spoken English first: if two patterns fit, pick the one people say more often.
+- Casual spoken style. NOT formal, written, academic, business-email or presentation language (e.g. avoid "I would like to inform you that", "It is essential that", "Not only ... but also").
+- NOT a rare idiom or slang that sounds odd from a learner, and NOT a single word or a fixed phrase without a reusable structure.
+- Useful for a learner to say right away, at about ${ptLevel()} level.
+Do NOT pick any of these (already learned), nor a near-duplicate of them: ${JSON.stringify(have)}.
+Write the pattern with placeholders, e.g. "Do you mind if I + V?", "I was about to + V when ...", "The thing is, ...", "How come + S + V?".
+Both example sentences must be natural everyday spoken English that people actually say, short (about 6-14 words), using contractions where natural.
 ${PT_JSON_SPEC}${ptStyleNote()}`);
                 const pat = String(d.pattern || '').trim();
                 if (!pat || !Array.isArray(d.examples) || !d.examples.length) throw new Error('AI 回傳的格式不完整');
