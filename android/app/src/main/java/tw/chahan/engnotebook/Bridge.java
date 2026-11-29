@@ -17,7 +17,7 @@ import java.nio.charset.StandardCharsets;
 
 /** 網頁呼叫的介面：window.NativeNB（網頁端的包裝在 native.js） */
 public class Bridge {
-    static final int VERSION = 8;
+    static final int VERSION = 9;
     private final Context ctx;
 
     Bridge(Context ctx) { this.ctx = ctx; }
@@ -55,15 +55,10 @@ public class Bridge {
     // ---- 原生 Google 登入（雲端同步用） ----
     @JavascriptInterface public void googleLogin(int id, String clientId) { MainActivity.googleLogin(id, clientId); }
 
-    // ---- 叫出 Gemini（手機的預設助理），再由使用者點「與 Live 分享螢幕」 ----
-    // 回傳 assist＝叫出預設助理、app＝直接打開 Gemini App、none＝都失敗
+    // ---- 打開 Gemini App，再由使用者點 Live →「分享螢幕」 ----
+    // 原生版本 9：小米上 ACTION_ASSIST 會跳出 Claude／Google／ChatGPT 選單（沒有 Gemini），改成直接開 Gemini App
+    // 回傳 app＝打開 Gemini App、assist＝找不到 Gemini 改叫系統助理、none＝都失敗
     @JavascriptInterface public String openGemini() {
-        try {
-            Intent i = new Intent(Intent.ACTION_ASSIST);
-            i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-            ctx.startActivity(i);
-            return "assist";
-        } catch (Exception ignored) { }
         try {
             Intent i = ctx.getPackageManager().getLaunchIntentForPackage("com.google.android.apps.bard");
             if (i != null) {
@@ -71,6 +66,12 @@ public class Bridge {
                 ctx.startActivity(i);
                 return "app";
             }
+        } catch (Exception ignored) { }
+        try {
+            Intent i = new Intent(Intent.ACTION_ASSIST);
+            i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            ctx.startActivity(i);
+            return "assist";
         } catch (Exception ignored) { }
         return "none";
     }
