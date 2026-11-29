@@ -11,7 +11,7 @@
     <link rel="manifest" href="manifest.json">
     <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
     <link rel="apple-touch-icon" href="apple-touch-icon.png">
-    <title>英語學習筆記本 v2.64.1 - 語音與 AI 升級版</title>
+    <title>英語學習筆記本 v2.64.2 - 語音與 AI 升級版</title>
     <script>try{var z=parseFloat(localStorage.getItem("eng_zoom"));if(z>=0.8&&z<=1.6)document.documentElement.style.setProperty("--z",z)}catch(e){}try{var t=localStorage.getItem("eng_theme");if(t==="light"||t==="dark")document.documentElement.setAttribute("data-theme",t)}catch(e){}</script>
     <script src="sortable.min.js"></script>
     <script src="native.js"></script>
@@ -1033,6 +1033,8 @@
         /* 浮動按鈕 */
         .play-fab { width: calc(48px * var(--zc)); height: calc(48px * var(--zc)); box-shadow: 0 4px 14px var(--c-107c41-35); }
         .play-fab.cz-fab { width: calc(40px * var(--zc)); height: calc(40px * var(--zc)); bottom: calc(74px * var(--zc)); left: max(calc(18px * var(--zc)), calc(50% - calc(322px * var(--zc)))); border: none; box-shadow: 0 3px 10px var(--c-101828-14); }
+        .play-fab.live-fab { bottom: calc(128px * var(--zc)); color: #1a73e8; }   /* v2.64.2：Gemini Live 浮動鍵，在克漏字鍵上方 */
+        .play-fab.live-fab[hidden] { display: none; }
         .add-fab { width: calc(54px * var(--zc)); height: calc(54px * var(--zc)); box-shadow: 0 6px 16px var(--c-107c41-38); }
 
         /* 對話框 */
@@ -1086,8 +1088,6 @@
         .sync-badge:empty { display: none; }
         /* v2.63.0 連續簽到 */
         .streak-badge { font-size: calc(11px * var(--z)); margin-left: calc(4px * var(--z)); display: inline-flex; align-items: center; gap: calc(2px * var(--z)); padding: 1px calc(7px * var(--z)); border-radius: calc(9px * var(--z)); cursor: pointer; font-weight: 700; background: rgba(255,120,0,.14); color: #e8590c; position: relative; white-space: nowrap; }
-        .live-badge { font-size: calc(11px * var(--z)); margin-left: calc(4px * var(--z)); display: inline-flex; align-items: center; padding: 1px calc(7px * var(--z)); border-radius: calc(9px * var(--z)); cursor: pointer; font-weight: 700; background: rgba(66,133,244,.14); color: #1a73e8; white-space: nowrap; }
-        .live-badge[hidden] { display: none; }
         .streak-badge.pending { background: rgba(128,128,128,.14); color: var(--c-5f6368, #777); }
         .streak-badge.pending::after { content: ''; position: absolute; top: -2px; right: -2px; width: calc(7px * var(--z)); height: calc(7px * var(--z)); border-radius: 50%; background: #e8590c; animation: stkPulse 1.6s ease-in-out infinite; }
         @keyframes stkPulse { 0%,100% { transform: scale(1); opacity: 1; } 50% { transform: scale(1.5); opacity: .45; } }
@@ -1321,7 +1321,7 @@
 
     <div class="sticky-top-bar">
         <div class="header-container">
-            <h2><img src="icon-192.png" alt="" onerror="this.remove()">英語學習筆記本</h2><span class="version-tag">v2.64.1</span><span class="streak-badge pending" id="streakBadge" onclick="openStreakModal()" title="連續簽到">🔥 0</span><span class="sync-badge" id="syncBadge" onclick="openSyncModal()"></span><span class="live-badge" id="liveBadge" onclick="openGeminiLive()" title="叫出 Gemini Live 口說練習" hidden>🎙️ Live</span>
+            <h2><img src="icon-192.png" alt="" onerror="this.remove()">英語學習筆記本</h2><span class="version-tag">v2.64.2</span><span class="streak-badge pending" id="streakBadge" onclick="openStreakModal()" title="連續簽到">🔥 0</span><span class="sync-badge" id="syncBadge" onclick="openSyncModal()"></span>
             <div class="menu-wrapper">
                 <button class="three-dots-btn" onclick="toggleDropdown(event)">⋮</button>
                 <div class="dropdown-menu" id="dropdownMenu">
@@ -1398,6 +1398,7 @@
             <button class="btn-outline ap-new" onclick="closeAddPicker(); addMainTaskPrompt()"><svg class="hi " viewBox="0 0 24 24" aria-hidden="true"><use href="#hi-folder"/></svg> 新增主題</button>
         </div>
     </div>
+    <button class="play-fab cz-fab live-fab" id="liveBadge" title="Gemini Live 口說練習" aria-label="Gemini Live 口說練習" onclick="openGeminiLive()" hidden><svg class="hi " viewBox="0 0 24 24" aria-hidden="true"><use href="#hi-mic"/></svg></button>
     <button class="play-fab cz-fab" title="克漏字練習" onclick="openClozeSetup()"><svg class="hi " viewBox="0 0 24 24" aria-hidden="true"><use href="#hi-write"/></svg></button>
     <button class="play-fab" title="播放例句" onclick="openPlayModal()"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M7 5v14l12-7z"/></svg></button>
 
