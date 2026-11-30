@@ -11,7 +11,7 @@
     <link rel="manifest" href="manifest.json">
     <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
     <link rel="apple-touch-icon" href="apple-touch-icon.png">
-    <title>英語學習筆記本 v2.65.1 - 語音與 AI 升級版</title>
+    <title>英語學習筆記本 v2.65.2 - 語音與 AI 升級版</title>
     <script>try{var z=parseFloat(localStorage.getItem("eng_zoom"));if(z>=0.8&&z<=1.6)document.documentElement.style.setProperty("--z",z)}catch(e){}try{var t=localStorage.getItem("eng_theme");if(t==="light"||t==="dark")document.documentElement.setAttribute("data-theme",t)}catch(e){}</script>
     <script src="sortable.min.js"></script>
     <script src="native.js"></script>
@@ -1324,7 +1324,7 @@
 
     <div class="sticky-top-bar">
         <div class="header-container">
-            <h2><img src="icon-192.png" alt="" onerror="this.remove()">英語學習筆記本</h2><span class="version-tag">v2.65.1</span><span class="streak-badge pending" id="streakBadge" onclick="openStreakModal()" title="連續簽到">🔥 0</span><span class="sync-badge" id="syncBadge" onclick="openSyncModal()"></span>
+            <h2><img src="icon-192.png" alt="" onerror="this.remove()">英語學習筆記本</h2><span class="version-tag">v2.65.2</span><span class="streak-badge pending" id="streakBadge" onclick="openStreakModal()" title="連續簽到">🔥 0</span><span class="sync-badge" id="syncBadge" onclick="openSyncModal()"></span>
             <div class="menu-wrapper">
                 <button class="three-dots-btn" onclick="toggleDropdown(event)">⋮</button>
                 <div class="dropdown-menu" id="dropdownMenu">
@@ -3523,19 +3523,42 @@ ${ENRICH_RULES}
         function highlightPlaying(scroll) {
             if (psHide) scroll = false;   // 藏字時不把清單捲到正在播的句子（避免從背後看到答案）
             document.querySelectorAll('.grandtask-row.playing').forEach(r => r.classList.remove('playing'));
-            if (!player.open || player.finished) return;
+            if (!player.open || player.finished) { follow.id = null; return; }
             const item = player.list[player.idx]; if (!item) return;
             if (scroll) flushRender();
             const row = document.querySelector(`.grandtask-row[data-id="${item.id}"]`);
-            if (row) { row.classList.add('playing'); if (scroll && row.offsetParent && document.visibilityState === 'visible') scrollToCenter(row); }
+            if (row) row.classList.add('playing');
+            // v2.65.2：畫面重畫（同步、展開、分批產生）後，若剛才要捲的還是這句，就接著捲過去
+            if (!scroll && !psHide && follow.id === item.id && Date.now() < follow.until) scroll = true;
+            if (scroll && document.visibilityState === 'visible') scrollToId(item.id);
         }
 
         // v2.62.1：畫面外的單字用 content-visibility 先不排版，高度是估的（180px），平滑捲動會停在錯的位置。
-        // 改成直接捲過去，等畫面把沿途的單字排好後再校正，直到位置不再變動（最多 6 次）
+        // v2.65.1：捲過去後，沿途剛排好的單字會把目標推走；每次先看「上次捲完後它有沒有被推走」，有才再捲，直到連續穩定。
+        // v2.65.2：每次都用編號重新找那一行（畫面重畫後舊的元素會消失）；還沒畫出來就等一下再找。
+        //          第二次用已保存的清單播放時，開始播放的同時常會重畫畫面，舊做法找的元素被換掉就停住了
+        const follow = { id: null, until: 0 };
         let scrollToken = 0;
-        // v2.65.1：捲過去後，沿途剛排好的單字會把目標推走；所以每次先看「上次捲完後它有沒有被推走」，
-        // 有才再捲一次，直到連續穩定（最多 12 次）。之前是捲完立刻量，永遠剛好在中間，導致太早停止
+        function scrollToId(id) {
+            const token = ++scrollToken; let n = 0, lastTop = null, still = 0;
+            follow.id = id; follow.until = Date.now() + 4000;
+            const go = () => {
+                if (token !== scrollToken || follow.id !== id) return;
+                const el = document.querySelector(`.grandtask-row[data-id="${id}"]`);
+                if (!el || !el.offsetParent) { lastTop = null; still = 0; }
+                else {
+                    const now = el.getBoundingClientRect().top;
+                    if (lastTop !== null && Math.abs(now - lastTop) < 2) { if (++still >= 2) return; }
+                    else { still = 0; el.scrollIntoView({ block: 'center' }); }
+                    lastTop = el.getBoundingClientRect().top;
+                }
+                if (++n < 30) requestAnimationFrame(() => requestAnimationFrame(go));
+            };
+            go();
+        }
         function scrollToCenter(el) {
+            const id = el && el.dataset && el.dataset.id;
+            if (id && el.classList.contains('grandtask-row')) { scrollToId(isNaN(id) ? id : Number(id)); return; }
             const token = ++scrollToken; let n = 0, lastTop = null, still = 0;
             const go = () => {
                 if (token !== scrollToken || !el.isConnected) return;
