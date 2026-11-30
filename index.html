@@ -11,7 +11,7 @@
     <link rel="manifest" href="manifest.json">
     <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
     <link rel="apple-touch-icon" href="apple-touch-icon.png">
-    <title>英語學習筆記本 v2.65.2 - 語音與 AI 升級版</title>
+    <title>英語學習筆記本 v2.65.3 - 語音與 AI 升級版</title>
     <script>try{var z=parseFloat(localStorage.getItem("eng_zoom"));if(z>=0.8&&z<=1.6)document.documentElement.style.setProperty("--z",z)}catch(e){}try{var t=localStorage.getItem("eng_theme");if(t==="light"||t==="dark")document.documentElement.setAttribute("data-theme",t)}catch(e){}</script>
     <script src="sortable.min.js"></script>
     <script src="native.js"></script>
@@ -1324,7 +1324,7 @@
 
     <div class="sticky-top-bar">
         <div class="header-container">
-            <h2><img src="icon-192.png" alt="" onerror="this.remove()">英語學習筆記本</h2><span class="version-tag">v2.65.2</span><span class="streak-badge pending" id="streakBadge" onclick="openStreakModal()" title="連續簽到">🔥 0</span><span class="sync-badge" id="syncBadge" onclick="openSyncModal()"></span>
+            <h2><img src="icon-192.png" alt="" onerror="this.remove()">英語學習筆記本</h2><span class="version-tag">v2.65.3</span><span class="streak-badge pending" id="streakBadge" onclick="openStreakModal()" title="連續簽到">🔥 0</span><span class="sync-badge" id="syncBadge" onclick="openSyncModal()"></span>
             <div class="menu-wrapper">
                 <button class="three-dots-btn" onclick="toggleDropdown(event)">⋮</button>
                 <div class="dropdown-menu" id="dropdownMenu">
@@ -3528,6 +3528,16 @@ ${ENRICH_RULES}
             if (scroll) flushRender();
             const row = document.querySelector(`.grandtask-row[data-id="${item.id}"]`);
             if (row) row.classList.add('playing');
+            // v2.65.3：正在播的句子在收合的主題裡（收合的主題不畫例句，捲不到）→ 播放期間暫時打開那個主題，不改收合設定
+            if (!row && scroll) {
+                const f = findGrand(item.id);
+                if (f && f.t.collapsed && !peekOpen.has(f.t.id)) {
+                    const prev = [...peekOpen]; peekOpen.clear(); peekOpen.add(f.t.id);
+                    prev.forEach(id => { const t = findMain(id); if (t) rerenderCard(t); });
+                    rerenderCard(f.t);
+                    const r2 = document.querySelector(`.grandtask-row[data-id="${item.id}"]`); if (r2) r2.classList.add('playing');
+                }
+            }
             // v2.65.2：畫面重畫（同步、展開、分批產生）後，若剛才要捲的還是這句，就接著捲過去
             if (!scroll && !psHide && follow.id === item.id && Date.now() < follow.until) scroll = true;
             if (scroll && document.visibilityState === 'visible') scrollToId(item.id);
@@ -3538,6 +3548,9 @@ ${ENRICH_RULES}
         // v2.65.2：每次都用編號重新找那一行（畫面重畫後舊的元素會消失）；還沒畫出來就等一下再找。
         //          第二次用已保存的清單播放時，開始播放的同時常會重畫畫面，舊做法找的元素被換掉就停住了
         const follow = { id: null, until: 0 };
+        const peekOpen = new Set();   // v2.65.3：播放期間暫時打開的收合主題
+        const isCollapsed = t => t.collapsed && !peekOpen.has(t.id);
+        function closePeek() { const ids = [...peekOpen]; peekOpen.clear(); ids.forEach(id => { const t = findMain(id); if (t) rerenderCard(t); }); }
         let scrollToken = 0;
         function scrollToId(id) {
             const token = ++scrollToken; let n = 0, lastTop = null, still = 0;
@@ -3666,6 +3679,7 @@ ${ENRICH_RULES}
             togglePsQuick(false);
             document.body.classList.remove('player-open');
             highlightPlaying(false);
+            closePeek();   // v2.65.3：關閉播放視窗 → 暫時打開的主題收回去
             if ('mediaSession' in navigator) { try { navigator.mediaSession.metadata = null; navigator.mediaSession.playbackState = 'none'; } catch (e) {} }
             if (window.nativeApp) nativeApp.media(null);
         }
@@ -7648,6 +7662,7 @@ ${items.map((x, i) => `#${i + 1} ${x.text}`).join('\n')}
 
         function toggleSubtasks(id) {   // v2.39.7：只有主題可以收合（移除沒有用到的「收合單字」）
             const t = findMain(id); if (!t) return;
+            if (peekOpen.has(t.id)) { peekOpen.delete(t.id); rerenderCard(t); return; }   // v2.65.3：播放時暫時打開的，按一下就收回去
             t.collapsed = !t.collapsed;
             try { localStorage.setItem(STORAGE_KEY, JSON.stringify(tasks)); } catch (e) {}   // 收合狀態只存在這台裝置，不需要同步或整頁重畫
             rerenderCard(t);
@@ -8849,7 +8864,7 @@ ${PT_JSON_SPEC}${ptStyleNote()}`);
             container.appendChild(frag);
             if (player.open) highlightPlaying(false);
         }
-        const cardWeight = t => 1 + (t.collapsed ? 0 : t.subtasks.reduce((n, s) => n + 1 + s.grandtasks.length, 0));
+        const cardWeight = t => 1 + (isCollapsed(t) ? 0 : t.subtasks.reduce((n, s) => n + 1 + s.grandtasks.length, 0));
         function renderTasks(opts = {}) {
             renderPending = null;
             sortableInstances.forEach(instance => { try { instance.destroy(); } catch (e) {} });
@@ -8886,7 +8901,8 @@ ${PT_JSON_SPEC}${ptStyleNote()}`);
                 card.className = 'task-card' + (task.checked ? ' completed-card' : '');
                 card.dataset.id = task.id;
                 
-                const toggleBtnHtml = task.subtasks.length > 0 ? `<div class="toggle-icon" onclick="toggleSubtasks(${task.id})">${task.collapsed ? '▶' : '▼'}</div>` : `<div class="toggle-placeholder"></div>`;
+                const col = isCollapsed(task);   // v2.65.3：播放中暫時打開的收合主題（peekOpen）照展開畫
+                const toggleBtnHtml = task.subtasks.length > 0 ? `<div class="toggle-icon" onclick="toggleSubtasks(${task.id})">${col ? '▶' : '▼'}</div>` : `<div class="toggle-placeholder"></div>`;
                 let html = `
                     <div class="task-row main-row">
                         <div class="drag-handle main-handle">☰</div>
@@ -8901,10 +8917,10 @@ ${PT_JSON_SPEC}${ptStyleNote()}`);
                             <button class="action-btn btn-add-sub" title="新增單字" onclick="addSubTask(${task.id})">${ICON.plus}</button>
                         </div>
                     </div>
-                    <div class="subtask-container ${task.collapsed ? 'collapsed' : ''}">
+                    <div class="subtask-container ${col ? 'collapsed' : ''}">
                 `;
                 
-                (task.collapsed ? [] : task.subtasks).forEach(sub => {
+                (col ? [] : task.subtasks).forEach(sub => {
                     const loadingTag = sub.isLoading ? `<span class="ai-loading">🤖 查詢中...</span>`
                                      : sub.genEx ? `<span class="ai-loading">🤖 產生例句中...</span>`
                                      : sub.pendingAI ? `<span class="pending-tag" title="上線後自動補齊">待補齊</span>` : '';
