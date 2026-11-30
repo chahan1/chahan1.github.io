@@ -11,7 +11,7 @@
     <link rel="manifest" href="manifest.json">
     <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
     <link rel="apple-touch-icon" href="apple-touch-icon.png">
-    <title>英語學習筆記本 v2.64.2 - 語音與 AI 升級版</title>
+    <title>英語學習筆記本 v2.65.0 - 語音與 AI 升級版</title>
     <script>try{var z=parseFloat(localStorage.getItem("eng_zoom"));if(z>=0.8&&z<=1.6)document.documentElement.style.setProperty("--z",z)}catch(e){}try{var t=localStorage.getItem("eng_theme");if(t==="light"||t==="dark")document.documentElement.setAttribute("data-theme",t)}catch(e){}</script>
     <script src="sortable.min.js"></script>
     <script src="native.js"></script>
@@ -498,6 +498,9 @@
         .etym-tag { font-size: calc(10.5px * var(--z)); font-weight: 700; color: var(--c-b06d00); margin-right: calc(6px * var(--z)); white-space: nowrap; }
         body.hide-etym .etym-box { display: none !important; }
         .completed-sub .etym-box { opacity: 0.6; }
+        .pm-mem-btn { margin-top: calc(6px * var(--z)); width: 100%; border: 1px solid var(--c-cfe7d7); background: var(--c-ffffff); color: var(--green); border-radius: calc(10px * var(--z)); padding: calc(7px * var(--z)) calc(10px * var(--z)); font-size: calc(13px * var(--z)); font-weight: 600; cursor: pointer; text-align: left; }
+        .pm-mem-btn.on { background: var(--green-light); border-color: var(--green); }
+        .def-content.mem-def { font-style: normal; white-space: pre-line; }
         .def-content { font-style: italic; margin-bottom: 1px; word-break: break-word; line-height: 1.4; }
         .def-edit-btn { font-size: calc(10.5px * var(--z)); color: var(--green); background: none; border: none; padding: 1px 0; cursor: pointer; }
 
@@ -1321,7 +1324,7 @@
 
     <div class="sticky-top-bar">
         <div class="header-container">
-            <h2><img src="icon-192.png" alt="" onerror="this.remove()">英語學習筆記本</h2><span class="version-tag">v2.64.2</span><span class="streak-badge pending" id="streakBadge" onclick="openStreakModal()" title="連續簽到">🔥 0</span><span class="sync-badge" id="syncBadge" onclick="openSyncModal()"></span>
+            <h2><img src="icon-192.png" alt="" onerror="this.remove()">英語學習筆記本</h2><span class="version-tag">v2.65.0</span><span class="streak-badge pending" id="streakBadge" onclick="openStreakModal()" title="連續簽到">🔥 0</span><span class="sync-badge" id="syncBadge" onclick="openSyncModal()"></span>
             <div class="menu-wrapper">
                 <button class="three-dots-btn" onclick="toggleDropdown(event)">⋮</button>
                 <div class="dropdown-menu" id="dropdownMenu">
@@ -1339,6 +1342,7 @@
                     <div class="dropdown-item" id="itemEditMode" onclick="toggleEditMode()"><i><svg class="hi " viewBox="0 0 24 24" aria-hidden="true"><use href="#hi-pencil"/></svg></i><span>開啟修改模式</span></div>
                     <div class="dropdown-item" onclick="openMoveModal()"><i><svg class="hi " viewBox="0 0 24 24" aria-hidden="true"><use href="#hi-folder"/></svg></i><span>批次搬移單字</span></div>
                     <div class="dropdown-item" onclick="openPhraseArea()"><i><svg class="hi " viewBox="0 0 24 24" aria-hidden="true"><use href="#hi-speech"/></svg></i><span>實用短句區</span></div>
+                    <div class="dropdown-item" onclick="openMemArea()"><i><svg class="hi " viewBox="0 0 24 24" aria-hidden="true"><use href="#hi-memory"/></svg></i><span>句子記憶區</span></div>
                     <div class="dropdown-item" onclick="openPatternModal()"><i><svg class="hi " viewBox="0 0 24 24" aria-hidden="true"><use href="#hi-ai"/></svg></i><span>每日句型</span></div>
                     <div class="dropdown-divider"></div>
                     <div class="dropdown-label">學習與複習</div>
@@ -1432,6 +1436,7 @@
             </div>
             <div class="pm-label">主題</div>
             <button class="pm-topic-btn" id="pmTopicBtn" onclick="openTopicPick()"></button>
+            <button class="pm-mem-btn" id="pmMemBtn" onclick="playMemOnly()" style="display:none">🧠 只播句子記憶區</button>
             <div class="pm-label">播放範圍</div>
             <div class="seg" id="pmScope">
                 <button data-v="all" onclick="setPlayOpt('scope','all')">全部例句</button>
@@ -3162,6 +3167,8 @@ ${ENRICH_RULES}
         function refreshPlayModal() {
             refreshDayOptions();
             const tb = document.getElementById('pmTopicBtn'); if (tb) tb.innerHTML = `${escapeHtml(topicSummary())} <span>▾</span>`;
+            const mb = document.getElementById('pmMemBtn'), mt = memTopic();   // v2.65.0
+            if (mb) { mb.style.display = mt ? '' : 'none'; const on = !!mt && (playSettings.topics || []).length === 1 && playSettings.topics[0] === mt.id; mb.classList.toggle('on', on); mb.textContent = on ? '🧠 只播句子記憶區 ✓（再按改回全部）' : '🧠 只播句子記憶區'; }
             document.querySelectorAll('#pmEngine button').forEach(b => b.classList.toggle('on', b.dataset.v === playSettings.engine));
             const vs = document.getElementById('pmVoice'), isFree = playSettings.engine === 'freeai';
             const vlist = isFree ? FREE_VOICES : AI_VOICES;
@@ -5768,7 +5775,7 @@ review_sentence 的規則（非常重要）：
             } catch (e) { showToast('重新產生失敗：' + e.message, 4000); }
         }
         function cefrBadge(sub, taskId) {
-            if (sub.phrase) return '';   // v2.60.0 實用短句不標難易度
+            if (sub.phrase || sub.memSent) return '';   // v2.60.0 實用短句、v2.65.0 句子記憶區不標難易度
             const lv = CEFR.includes(sub.cefr) ? sub.cefr : '';
             const u = USAGE[sub.usage];
             const sw = sub.spellWarn && sub.spellWarn === sub.text ? `<span class="uv-badge" title="維基詞典查無此字" onclick="event.stopPropagation(); spellInfo(${taskId}, ${sub.id})">⚠️ 拼字？</span>` : '';
@@ -8136,7 +8143,7 @@ ${items.map((x, i) => `#${i + 1} ${x.text}`).join('\n')}
             if (!task) return;
 
             let text = "";
-            const addTitle = task.phraseTopic ? '新增實用短句' : '新增單字／片語';
+            const addTitle = task.phraseTopic ? '新增實用短句' : task.memTopic ? '新增要記的句子' : '新增單字／片語';
             // 離線時語音辨識無法使用，直接改用鍵盤
             if (SpeechRecognition && navigator.onLine && confirm("要使用語音輸入單字嗎？\n(按『取消』改用鍵盤輸入)")) {
                 showVoiceStatus("🎤 請說出英文單字...");
@@ -8150,7 +8157,7 @@ ${items.map((x, i) => `#${i + 1} ${x.text}`).join('\n')}
                     text = await uiPrompt(addTitle, '', { sub: task.text, hint: '語音辨識失敗，請直接輸入' });
                 }
             } else {
-                text = await uiPrompt(addTitle, '', { sub: task.text, ...(task.phraseTopic ? { hint: '輸入實用短句（例如 No wonder. / Fair enough.），AI 會補上中文解釋和兩句例句' } : {}) });
+                text = await uiPrompt(addTitle, '', { sub: task.text, ...(task.phraseTopic ? { hint: '輸入實用短句（例如 No wonder. / Fair enough.），AI 會補上中文解釋和兩句例句' } : task.memTopic ? { hint: '貼上或輸入平常看到、想背下來的英文句子；AI 只補中文翻譯和記憶方法，不另外加例句' } : {}) });
             }
 
             if (!text || !text.trim()) return;
@@ -8181,6 +8188,20 @@ ${items.map((x, i) => `#${i + 1} ${x.text}`).join('\n')}
             const s0 = findSubAnywhere(subId); if (!s0) return;
             const text = s0.text;
             let result = null, failKind = null;
+            // v2.65.0：加在「句子記憶區」的，只補中文翻譯和記憶方法（不加例句）
+            if (isMemTopic(topicId) || s0.memSent) {
+                let d = null;
+                try { d = await fetchMemEntry(text); } catch (e) { failKind = e.kind || classifyError(e); }
+                const sp = findSubAnywhere(subId); if (!sp) return;
+                sp.isLoading = false;
+                if (d) { applyMemData(sp, d); }
+                else {
+                    sp.memSent = true; memEnsureSelf(sp, '');
+                    if (failKind === 'offline' || failKind === 'quota') { sp.pendingAI = true; sp.definition = PENDING_DEF_TEXT; showToast("⏳ 暫時無法連線 AI，已排入待補齊\n稍後會自動重試"); }
+                    else sp.definition = MANUAL_DEF_TEXT;
+                }
+                saveData(); return;
+            }
             // v2.60.0：加在「實用短句」主題裡的，只補中文解釋和兩句例句
             if (isPhraseTopic(topicId) || s0.phrase) {
                 let d = null;
@@ -8287,7 +8308,11 @@ ${items.map((x, i) => `#${i + 1} ${x.text}`).join('\n')}
                     target.isLoading = true; target.definition = target.definition === PENDING_DEF_TEXT ? LOADING_TEXT : target.definition;
                     saveData();
                     try {
-                        if (isPhraseTopic(topicId) || target.phrase) {
+                        if (isMemTopic(topicId) || target.memSent) {
+                            const d = await fetchMemEntry(target.text);
+                            const sub = findSubAnywhere(id);
+                            if (sub) { sub.isLoading = false; applyMemData(sub, d); saveData(); }
+                        } else if (isPhraseTopic(topicId) || target.phrase) {
                             const d = await fetchPhraseEntry(cleanForSpeech(target.text) || target.text);
                             const sub = findSubAnywhere(id);
                             if (sub) { sub.isLoading = false; applyPhraseData(sub, d); saveData(); }
@@ -8519,6 +8544,68 @@ ${existing.length ? existing.map((e, i) => `${i + 1}. ${e}`).join('\n') : '（�
             if (!name || !name.trim()) return;
             const t = { id: newId(), text: name.trim(), checked: false, collapsed: false, createdAt: Date.now(), subtasks: [] };
             tasks.unshift(t); moveOneSel = sel; doMoveOne(t.id);
+        }
+
+        // ================= v2.65.0 句子記憶區 =================
+        // 「🧠 句子記憶區」：記下平常看到的句子。AI 只補中文翻譯與記憶方法，不加例句；
+        // 句子本身另存成一句「例句」（memSelf），播放、熟悉度、克漏字等練習都能直接用
+        const memTopic = () => tasks.find(t => t.memTopic);
+        const isMemTopic = topicId => { const t = findMain(topicId); return !!(t && t.memTopic); };
+        function openMemArea() {
+            closeMenu();
+            let t = memTopic();
+            if (!t) {
+                t = { id: newId(), text: '🧠 句子記憶區', memTopic: true, checked: false, collapsed: false, createdAt: Date.now(), subtasks: [] };
+                tasks.unshift(t); saveData();
+                showToast('🧠 已建立「句子記憶區」\n在這裡記下的句子，AI 只補中文翻譯和記憶方法\n播放設定可選「只播句子記憶區」', 4500);
+            } else if (t.collapsed) { t.collapsed = false; saveData(); }
+            flushRender();
+            const card = document.querySelector(`.task-card[data-id="${t.id}"]`);
+            if (card) card.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            addSubTask(t.id);
+        }
+        async function fetchMemEntry(input) {
+            const d = await aiJSON(`You are an English teacher and memory coach for a Taiwanese adult learner (native Mandarin, level about ${aiStyle.level === 'upper' ? 'B2' : 'B1'}) who mostly practices by LISTENING and SPEAKING.
+The learner saw this English sentence and wants to memorize it so they can say it from memory: "${input}"
+Keep the learner's sentence exactly (only fix clear spelling, punctuation or grammar mistakes). Do NOT write any new example sentences.
+Give a concrete, practical way to memorize THIS sentence, using evidence-based techniques where they fit: chunking into 2-4 meaning chunks (show them with " / "), the key structure or collocation to anchor on, a vivid mental image or story linking the chunks, sound/rhythm cues (stress, linking), and a short recall drill (e.g. say it from the Chinese, then shadow it).
+Return ONLY JSON:
+{"sentence": "the sentence in English",
+ "zh": "natural Traditional Chinese (Taiwan usage) translation",
+ "chunks": "the sentence split into meaning chunks with ' / ' between them",
+ "key": "Traditional Chinese: the key structure / phrase to remember and what it means, 1 sentence",
+ "image": "Traditional Chinese: a vivid picture or mini story that ties the chunks together, 1-2 sentences",
+ "sound": "Traditional Chinese: stress / linking / rhythm tip, 1 sentence (mention the English words)",
+ "drill": "Traditional Chinese: a 2-3 step recall drill for this sentence, 1-2 sentences"}`);
+            if (!String(d.sentence || '').trim()) throw new Error('AI 回傳的格式不完整');
+            return d;
+        }
+        // 句子本身那一句「例句」：沒有就加上，句子改過就更新（保留播放次數、熟悉度）
+        function memEnsureSelf(sub, zh) {
+            sub.grandtasks = sub.grandtasks || [];
+            const text = `${String(sub.text).trim()}${zh ? ` (${zh})` : ''}`;
+            let g = sub.grandtasks.find(x => x.memSelf);
+            if (!g) { g = { id: newId(), text, checked: false, createdAt: Date.now(), memSelf: true }; sub.grandtasks.unshift(g); return; }
+            if (cleanForSpeech(g.text).toLowerCase() !== cleanForSpeech(text).toLowerCase()) ['fam', 'famAt', 'famBase', 'playCount', 'lastPlayedAt'].forEach(k => delete g[k]);
+            if (g.text !== text && (zh || cleanForSpeech(g.text) !== cleanForSpeech(text))) g.text = text;
+        }
+        function applyMemData(sub, d) {
+            const sent = String(d.sentence).trim(), zh = String(d.zh || '').trim();
+            sub.text = sent;
+            const line = (label, v) => (v = String(v || '').trim()) ? `${label}${v}` : '';
+            sub.definition = [line('中文：', zh), line('🧩 意群：', d.chunks), line('🔑 重點：', d.key), line('🖼️ 畫面：', d.image), line('🔊 聲音：', d.sound), line('🔁 練習：', d.drill)].filter(Boolean).join('\n') || MANUAL_DEF_TEXT;
+            sub.memSent = true; sub.showDef = true;
+            if (d.__engine && d.__engine.name) sub.aiModel = d.__engine.name;
+            ['synonyms', 'collocations', 'common', 'etym', 'etymSrc', 'etymV', 'cefr', 'usage', 'pendingAI', 'spellWarn', 'pattern', 'phrase'].forEach(k => delete sub[k]);
+            memEnsureSelf(sub, zh);
+        }
+        // 播放設定：一鍵只播句子記憶區
+        function playMemOnly() {
+            const t = memTopic(); if (!t) return;
+            const only = (playSettings.topics || []).length === 1 && playSettings.topics[0] === t.id;
+            playSettings.topics = only ? [] : [t.id];
+            savePlay(); refreshPlayModal();
+            showToast(only ? '已改回播放全部主題' : `🧠 只播句子記憶區（${getPlaylist().length} 句）`);
         }
 
         // ================= v2.60.0 實用短句區 =================
@@ -8816,7 +8903,7 @@ ${PT_JSON_SPEC}${ptStyleNote()}`);
                     const syn = Array.isArray(sub.synonyms) && sub.synonyms.length ? sub.synonyms : null;
                     const cmn = ['formal', 'rare'].includes(sub.usage) && Array.isArray(sub.common) && sub.common.length ? sub.common : null;
                     const col = Array.isArray(sub.collocations) && sub.collocations.length ? sub.collocations : null;
-                    if (sub.definition || syn || cmn || col) html += `<div class="definition-box" title="點一下可修改釋義" onclick="editDefinition(${sub.id}, ${task.id})">${sub.definition ? `<div class="def-content">${escapeHtml(sub.definition)}</div>` : ''}${syn ? `<div class="def-syn" title="點一下修改同義字" onclick="event.stopPropagation(); editSynonyms(${sub.id}, ${task.id})">≈ ${syn.map(w => `<b>${escapeHtml(w)}</b>`).join('、')}</div>` : ''}${cmn ? `<div class="def-common" title="點一下修改" onclick="event.stopPropagation(); editListField(${sub.id}, ${task.id}, 'common')">🗣️ 日常更常說：${cmn.map(w => `<b>${escapeHtml(w)}</b>`).join('、')}</div>` : ''}${col ? `<div class="def-col" title="點一下修改常見搭配" onclick="event.stopPropagation(); editListField(${sub.id}, ${task.id}, 'collocations')">🔗 常見搭配：${col.map(w => `<i>${escapeHtml(w)}</i>`).join(' · ')}</div>` : ''}</div>`;
+                    if (sub.definition || syn || cmn || col) html += `<div class="definition-box" title="點一下可修改釋義" onclick="editDefinition(${sub.id}, ${task.id})">${sub.definition ? `<div class="def-content${sub.memSent ? ' mem-def' : ''}">${escapeHtml(sub.definition)}</div>` : ''}${syn ? `<div class="def-syn" title="點一下修改同義字" onclick="event.stopPropagation(); editSynonyms(${sub.id}, ${task.id})">≈ ${syn.map(w => `<b>${escapeHtml(w)}</b>`).join('、')}</div>` : ''}${cmn ? `<div class="def-common" title="點一下修改" onclick="event.stopPropagation(); editListField(${sub.id}, ${task.id}, 'common')">🗣️ 日常更常說：${cmn.map(w => `<b>${escapeHtml(w)}</b>`).join('、')}</div>` : ''}${col ? `<div class="def-col" title="點一下修改常見搭配" onclick="event.stopPropagation(); editListField(${sub.id}, ${task.id}, 'collocations')">🔗 常見搭配：${col.map(w => `<i>${escapeHtml(w)}</i>`).join(' · ')}</div>` : ''}</div>`;
                     html += etymHtml;
                     
                     html += `<div class="grandtask-container">`;
