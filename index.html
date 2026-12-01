@@ -11,7 +11,7 @@
     <link rel="manifest" href="manifest.json">
     <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
     <link rel="apple-touch-icon" href="apple-touch-icon.png">
-    <title>英語學習筆記本 v2.65.3 - 語音與 AI 升級版</title>
+    <title>英語學習筆記本 v2.66.0 - 語音與 AI 升級版</title>
     <script>try{var z=parseFloat(localStorage.getItem("eng_zoom"));if(z>=0.8&&z<=1.6)document.documentElement.style.setProperty("--z",z)}catch(e){}try{var t=localStorage.getItem("eng_theme");if(t==="light"||t==="dark")document.documentElement.setAttribute("data-theme",t)}catch(e){}</script>
     <script src="sortable.min.js"></script>
     <script src="native.js"></script>
@@ -1324,7 +1324,7 @@
 
     <div class="sticky-top-bar">
         <div class="header-container">
-            <h2><img src="icon-192.png" alt="" onerror="this.remove()">英語學習筆記本</h2><span class="version-tag">v2.65.3</span><span class="streak-badge pending" id="streakBadge" onclick="openStreakModal()" title="連續簽到">🔥 0</span><span class="sync-badge" id="syncBadge" onclick="openSyncModal()"></span>
+            <h2><img src="icon-192.png" alt="" onerror="this.remove()">英語學習筆記本</h2><span class="version-tag">v2.66.0</span><span class="streak-badge pending" id="streakBadge" onclick="openStreakModal()" title="連續簽到">🔥 0</span><span class="sync-badge" id="syncBadge" onclick="openSyncModal()"></span>
             <div class="menu-wrapper">
                 <button class="three-dots-btn" onclick="toggleDropdown(event)">⋮</button>
                 <div class="dropdown-menu" id="dropdownMenu">
@@ -5465,11 +5465,24 @@ review_sentence 的規則（非常重要）：
             if (st.length === 1) return `⚠️ 目前只有一個大模型（${st[0].name}），無法交叉檢查，新內容會標「⚠️ 待確認」。建議再設定 ${st[0].provider === 'gemini' ? 'Groq（免費）' : 'Gemini'} 金鑰。`;
             return `✅ 已啟用交叉檢查：內容由 <b>${st[0].name}</b> 產生，再由另一個模型（${st.slice(1).map(e => e.name).join('、')}）檢查；字源先查維基詞典。沒有通過檢查的例句會標「⚠️ 待確認」。`;
         }
+        // v2.66.0：多益題型的情境輪流挑，不再集中在辦公室、會議與電子郵件
+        const TOEIC_SCENES = [
+            '餐廳用餐、訂位或點餐', '飯店訂房、入住或退房', '機場、航班延誤或轉機', '搭火車、公車或租車', '觀光行程或旅行社',
+            '商店購物、退換貨或客服電話', '網路訂購與物流配送', '銀行、帳單或付款', '租屋、搬家或房屋修繕', '診所預約、看牙或藥局',
+            '健身房、社區活動或課程報名', '演唱會、展覽、博物館或電影院', '圖書館或社區公告', '天氣、交通狀況或道路施工的廣播',
+            '徵才面試或新人訓練', '工廠、倉庫或設備維修', '展覽會、研討會或活動籌辦', '新產品發表或廣告行銷',
+            '辦公室日常或會議', '電子郵件或電話聯絡', '出差安排或報帳', '採購、廠商或報價'
+        ];
+        function toeicStyleText() {
+            const a = TOEIC_SCENES[Math.floor(Math.random() * TOEIC_SCENES.length)];
+            let b = a; while (b === a) b = TOEIC_SCENES[Math.floor(Math.random() * TOEIC_SCENES.length)];
+            return `例句要符合多益（TOEIC）考題的風格。多益情境不只辦公室，也包含外食、旅遊、購物、住房、看診、娛樂、交通、公告廣播等日常生活與商務場合。這次請把例句放在「${a}」的情境；如果要寫兩句以上，第二句改用「${b}」，其餘再從上述情境另挑，每句情境都不同。如果這個單字和指定情境實在搭不起來，可以改用其他最自然的多益情境，但不要預設就用辦公室、會議或電子郵件。語氣得體、偏正式，用字以實際場合慣用的說法為優先。`;
+        }
         function styleInstruction(st = aiStyle) {
             const s = {
                 general: '例句要自然、實用，用字以母語人士日常慣用的說法為優先，避免生硬、過度正式或少見的字。',
                 daily: '例句要生活化、口語化，像朋友、家人或同事之間日常對話會說的話，多用母語人士慣用的口語說法、片語動詞與常見搭配（例如 put off、figure out），避免生硬或過度正式的字。',
-                toeic: '例句要符合多益（TOEIC）考題的風格，情境以職場、商務、會議、電子郵件、客戶服務、出差旅遊、採購與人事等為主，語氣正式，但用字以商務場合實際慣用的說法為優先。'
+                toeic: toeicStyleText()
             }[st.style];
             const l = {
                 mid: '程度為中級（約 CEFR B1、多益 550 到 750 分）：用字常見、句型清楚，句子約 10–15 個英文字。',
@@ -5502,7 +5515,7 @@ review_sentence 的規則（非常重要）：
                 'general-upper': 'Despite the tight schedule, the team managed to deliver the report ahead of the deadline.',
                 'daily-mid': "I'm running late, so let's grab coffee another time.",
                 'daily-upper': "Honestly, I wasn't expecting the trip to be that much fun, but it totally blew me away.",
-                'toeic-mid': 'Please submit your expense report to the accounting department by Friday.',
+                'toeic-mid': 'Due to heavy fog, all morning flights to Osaka have been delayed until further notice.',
                 'toeic-upper': 'Applicants are required to submit their portfolios no later than the end of the month for consideration.'
             }[`${aiStyle.style}-${aiStyle.level}`];
         }
