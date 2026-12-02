@@ -11,7 +11,7 @@
     <link rel="manifest" href="manifest.json">
     <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
     <link rel="apple-touch-icon" href="apple-touch-icon.png">
-    <title>英語學習筆記本 v2.66.0 - 語音與 AI 升級版</title>
+    <title>英語學習筆記本 v2.67.0 - 語音與 AI 升級版</title>
     <script>try{var z=parseFloat(localStorage.getItem("eng_zoom"));if(z>=0.8&&z<=1.6)document.documentElement.style.setProperty("--z",z)}catch(e){}try{var t=localStorage.getItem("eng_theme");if(t==="light"||t==="dark")document.documentElement.setAttribute("data-theme",t)}catch(e){}</script>
     <script src="sortable.min.js"></script>
     <script src="native.js"></script>
@@ -473,7 +473,9 @@
         .subtask-container { margin-left: calc(12px * var(--z)); border-left: 1.5px solid var(--c-dcefe2); padding-left: 1px; min-height: calc(2px * var(--z)); }
         .grandtask-container { margin-left: calc(14px * var(--z)); border-left: 1.5px dotted var(--c-d3e9da); padding-left: 0; min-height: 0; }
         body.hide-ex .grandtask-container { display: none !important; }
-        .subtask-item { background: var(--c-ffffff); content-visibility: auto; contain-intrinsic-size: auto 180px; }   /* v2.61.0 畫面外的單字先不排版，捲到才畫 */
+        .subtask-item { background: var(--c-ffffff); content-visibility: auto; contain-intrinsic-size: auto 180px; }
+        .sub-more { padding: calc(10px * var(--z)) 0 calc(14px * var(--z)); text-align: center; }
+        .sub-more button { border: 1px solid var(--line); background: transparent; color: var(--green); border-radius: 999px; padding: calc(6px * var(--z)) calc(16px * var(--z)); font-size: calc(13px * var(--z)); cursor: pointer; }   /* v2.61.0 畫面外的單字先不排版，捲到才畫 */
         .subtask-item + .subtask-item { border-top: 1px solid var(--line); }
         .collapsed { display: none !important; }
 
@@ -1324,7 +1326,7 @@
 
     <div class="sticky-top-bar">
         <div class="header-container">
-            <h2><img src="icon-192.png" alt="" onerror="this.remove()">英語學習筆記本</h2><span class="version-tag">v2.66.0</span><span class="streak-badge pending" id="streakBadge" onclick="openStreakModal()" title="連續簽到">🔥 0</span><span class="sync-badge" id="syncBadge" onclick="openSyncModal()"></span>
+            <h2><img src="icon-192.png" alt="" onerror="this.remove()">英語學習筆記本</h2><span class="version-tag">v2.67.0</span><span class="streak-badge pending" id="streakBadge" onclick="openStreakModal()" title="連續簽到">🔥 0</span><span class="sync-badge" id="syncBadge" onclick="openSyncModal()"></span>
             <div class="menu-wrapper">
                 <button class="three-dots-btn" onclick="toggleDropdown(event)">⋮</button>
                 <div class="dropdown-menu" id="dropdownMenu">
@@ -3016,9 +3018,18 @@ ${ENRICH_RULES}
         function plStore(a) { try { localStorage.setItem(SAVED_PL_KEY, JSON.stringify(a.slice(0, SAVED_PL_MAX))); return true; } catch (e) { return false; } }
         const PL_FAIL = '⚠️ 手機儲存空間不足，播放清單的變更沒有存下來\n可以先刪除幾份舊的清單再試一次';
         function plFmt(t) { const d = new Date(t); return `${d.getMonth() + 1}/${d.getDate()} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`; }
+        // v2.67.0：打開播放視窗時，已保存的清單和「上次播到哪」都要全部例句的對照表；同一次操作只算一次
+        let allPlayCache = null;
+        function allPlayById() {
+            const key = JSON.stringify(playSettings);
+            if (allPlayCache && allPlayCache.key === key) return allPlayCache.map;
+            const map = {};
+            getPlaylist(Object.assign({}, playSettings, { scope: 'all', dateMode: 'all', topics: [] })).forEach(it => { map[it.id] = it; });
+            allPlayCache = { key, map }; setTimeout(() => { allPlayCache = null; }, 0);
+            return map;
+        }
         function plItems(ids) {
-            const byId = {};
-            getPlaylist(Object.assign({}, playSettings, { scope: 'all', dateMode: 'all', topics: [] })).forEach(it => { byId[it.id] = it; });
+            const byId = allPlayById();
             return ids.map(id => byId[id]).filter(Boolean);
         }
         // v2.40.0：pos = 目前播到第幾句（從播放視窗保存時才有），一起存下來，之後從那句繼續
@@ -3329,8 +3340,7 @@ ${ENRICH_RULES}
         function sessionResumeInfo() {
             const ss = playSession;
             if (!ss || !Array.isArray(ss.ids) || !ss.ids.length) return null;
-            const byId = {};
-            getPlaylist(Object.assign({}, playSettings, { scope: 'all', dateMode: 'all', topics: [] })).forEach(it => { byId[it.id] = it; });
+            const byId = allPlayById();
             const items = [], before = ss.ids.slice(0, ss.idx);
             ss.ids.forEach(id => { if (byId[id]) items.push(byId[id]); });
             const idx = before.filter(id => byId[id]).length;
@@ -3526,6 +3536,7 @@ ${ENRICH_RULES}
             if (!player.open || player.finished) { follow.id = null; return; }
             const item = player.list[player.idx]; if (!item) return;
             if (scroll) flushRender();
+            if (scroll || (!psHide && follow.id === item.id && Date.now() < follow.until)) ensureGrandRendered(item.id);   // v2.67.0
             const row = document.querySelector(`.grandtask-row[data-id="${item.id}"]`);
             if (row) row.classList.add('playing');
             // v2.65.3：正在播的句子在收合的主題裡（收合的主題不畫例句，捲不到）→ 播放期間暫時打開那個主題，不改收合設定
@@ -3534,7 +3545,7 @@ ${ENRICH_RULES}
                 if (f && f.t.collapsed && !peekOpen.has(f.t.id)) {
                     const prev = [...peekOpen]; peekOpen.clear(); peekOpen.add(f.t.id);
                     prev.forEach(id => { const t = findMain(id); if (t) rerenderCard(t); });
-                    rerenderCard(f.t);
+                    rerenderCard(f.t); ensureGrandRendered(item.id);
                     const r2 = document.querySelector(`.grandtask-row[data-id="${item.id}"]`); if (r2) r2.classList.add('playing');
                 }
             }
@@ -3555,6 +3566,7 @@ ${ENRICH_RULES}
         function scrollToId(id) {
             const token = ++scrollToken; let n = 0, lastTop = null, still = 0;
             follow.id = id; follow.until = Date.now() + 4000;
+            ensureGrandRendered(id);   // v2.67.0
             const go = () => {
                 if (token !== scrollToken || follow.id !== id) return;
                 const el = document.querySelector(`.grandtask-row[data-id="${id}"]`);
@@ -6362,6 +6374,7 @@ issues 最多 4 項；如果全部正確，issues 給空陣列，並給進階建
                       : `.subtask-item[data-id="${r.sub.id}"]`;
             requestAnimationFrame(() => {
                 flushRender();
+                if (r.sub) ensureSubRendered(r.sub.id);   // v2.67.0
                 const el = document.querySelector(sel); if (!el) return;
                 const target = r.type === 'topic' ? el.querySelector('.task-row') : r.type === 'ex' ? el : el.querySelector('.subtask-row');
                 scrollToCenter(target);
@@ -7666,10 +7679,12 @@ ${items.map((x, i) => `#${i + 1} ${x.text}`).join('\n')}
         function toggleCompleted() { isHideCompleted = !isHideCompleted; localStorage.setItem('eng_hideCompleted', isHideCompleted); initToggleBtn(); }
         function initToggleBtn() { document.body.classList.toggle('hide-completed', isHideCompleted); renderViewModal(); }
 
+        let toolsBadgeTimer = null;
         function saveData() {
             try { localStorage.setItem(STORAGE_KEY, JSON.stringify(tasks)); }
             catch (e) { alert("儲存失敗（瀏覽器儲存空間可能已滿）"); }
-            renderTasks(); updateToolsBadge();
+            renderTasks();
+            clearTimeout(toolsBadgeTimer); toolsBadgeTimer = setTimeout(updateToolsBadge, 800);   // v2.67.0：選單紅點晚一點再算，存檔時畫面不必等
             syncNotify();
         }
 
@@ -7677,6 +7692,7 @@ ${items.map((x, i) => `#${i + 1} ${x.text}`).join('\n')}
             const t = findMain(id); if (!t) return;
             if (peekOpen.has(t.id)) { peekOpen.delete(t.id); rerenderCard(t); return; }   // v2.65.3：播放時暫時打開的，按一下就收回去
             t.collapsed = !t.collapsed;
+            subLimit.delete(t.id);   // v2.67.0：重新展開時從前面一批開始畫
             try { localStorage.setItem(STORAGE_KEY, JSON.stringify(tasks)); } catch (e) {}   // 收合狀態只存在這台裝置，不需要同步或整頁重畫
             rerenderCard(t);
         }
@@ -8124,6 +8140,7 @@ ${items.map((x, i) => `#${i + 1} ${x.text}`).join('\n')}
         // v2.62.0：浮動按鈕跳到目前主題的開頭／結尾；已經在開頭（結尾）時再按一次就到整頁最上方（最下方）
         function jumpTopic(dir) {
             const id = currentTopicId();
+            if (dir !== 'up' && id != null) renderMoreSubs(id, Infinity);   // v2.67.0：跳到結尾前先把這個主題畫完
             const card = id != null && document.querySelector(`#taskList > .task-card[data-id="${id}"]`);
             const head = card && card.querySelector('.main-row');
             const subs = card ? card.querySelectorAll(':scope > .subtask-container > .subtask-item') : [];
@@ -8183,7 +8200,7 @@ ${items.map((x, i) => `#${i + 1} ${x.text}`).join('\n')}
         function addFromPicker(id) { closeAddPicker(); lastAddTopic = id; addSubTask(id, { scroll: true }); }
         function flashSub(subId) {
             requestAnimationFrame(() => {
-                flushRender();
+                flushRender(); ensureSubRendered(subId);   // v2.67.0
                 const el = document.querySelector(`.subtask-item[data-id="${subId}"] .subtask-row`); if (!el) return;
                 scrollToCenter(el);
                 el.classList.remove('flash'); void el.offsetWidth; el.classList.add('flash');
@@ -8874,15 +8891,18 @@ ${PT_JSON_SPEC}${ptStyleNote()}`);
             const { list, container } = renderPending; renderPending = null;
             const frag = document.createDocumentFragment();
             list.forEach(t => frag.appendChild(buildCard(t)));
-            container.appendChild(frag);
+            container.appendChild(frag); observeMore(container);
             if (player.open) highlightPlaying(false);
         }
-        const cardWeight = t => 1 + (isCollapsed(t) ? 0 : t.subtasks.reduce((n, s) => n + 1 + s.grandtasks.length, 0));
+        const cardWeight = t => 1 + (isCollapsed(t) ? 0 : t.subtasks.slice(0, subLimitFor(t)).reduce((n, s) => n + 1 + s.grandtasks.length, 0));
         function renderTasks(opts = {}) {
             renderPending = null;
             sortableInstances.forEach(instance => { try { instance.destroy(); } catch (e) {} });
             sortableInstances = [];
-            const container = document.getElementById('taskList'); container.innerHTML = '';
+            const container = document.getElementById('taskList');
+            container.querySelectorAll(':scope > .task-card').forEach(rememberSubLimit);   // v2.67.0
+            if (moreObserver) moreObserver.disconnect();
+            container.innerHTML = '';
 
             if (tasks.length === 0) {
                 container.innerHTML = '<div class="empty-hint">還沒有筆記<br>請按右上角 ⋮ →「📁 新增主題」開始吧！</div>';
@@ -8892,14 +8912,14 @@ ${PT_JSON_SPEC}${ptStyleNote()}`);
             let i = 0;
             if (opts.progressive) { for (let w = 0; i < tasks.length && w < 300; i++) { w += cardWeight(tasks[i]); frag.appendChild(buildCard(tasks[i])); } }
             else for (; i < tasks.length; i++) frag.appendChild(buildCard(tasks[i]));
-            container.appendChild(frag);
+            container.appendChild(frag); observeMore(container);
             if (i < tasks.length) {
                 const st = renderPending = { list: tasks.slice(i), container };
                 const step = () => {
                     if (renderPending !== st) return;
                     const f = document.createDocumentFragment();
                     for (let w = 0; st.list.length && w < 400;) { const t = st.list.shift(); w += cardWeight(t); f.appendChild(buildCard(t)); }
-                    container.appendChild(f);
+                    container.appendChild(f); observeMore(container);
                     if (st.list.length) setTimeout(step, 16); else { renderPending = null; if (player.open) highlightPlaying(false); }
                 };
                 setTimeout(step, 50);
@@ -8933,7 +8953,17 @@ ${PT_JSON_SPEC}${ptStyleNote()}`);
                     <div class="subtask-container ${col ? 'collapsed' : ''}">
                 `;
                 
-                (col ? [] : task.subtasks).forEach(sub => {
+                const lim = col ? 0 : subLimitFor(task);   // v2.67.0：大主題先只畫前面一部分單字，捲到底再接著畫
+                (col ? [] : task.subtasks.slice(0, lim)).forEach(sub => { html += subItemHtml(sub, task); });
+                if (!col && task.subtasks.length > lim) html += subMoreHtml(task, lim);
+                
+                html += `</div>`;
+                if (window.hiConvertHtml) { card.innerHTML = hiConvertHtml(html); card.dataset.hi = '1'; } else card.innerHTML = html;
+                return card;
+        }
+        // v2.67.0：一個單字（含釋義、字源、例句）的畫面
+        function subItemHtml(sub, task) {
+                    let html = '';
                     const loadingTag = sub.isLoading ? `<span class="ai-loading">🤖 查詢中...</span>`
                                      : sub.genEx ? `<span class="ai-loading">🤖 產生例句中...</span>`
                                      : sub.pendingAI ? `<span class="pending-tag" title="上線後自動補齊">待補齊</span>` : '';
@@ -8977,18 +9007,71 @@ ${PT_JSON_SPEC}${ptStyleNote()}`);
                         `;
                     });
                     html += `</div></div>`; // 關閉 grandtask-container 與 subtask-item
-                });
-                
-                html += `</div>`;
-                if (window.hiConvertHtml) { card.innerHTML = hiConvertHtml(html); card.dataset.hi = '1'; } else card.innerHTML = html;
-                return card;
+                    return html;
         }
+
+        // ===== v2.67.0：大主題分批畫 =====
+        // 一個主題有幾百個單字時，全部畫出來會有好幾萬個元素，每次存檔重畫要一兩秒、開視窗也變慢。
+        // 改成先畫前 SUB_INIT 個，捲到接近底部時自動接著畫 SUB_CHUNK 個；要捲到某個字（播放、搜尋、新增、⤓）時先補畫到那裡。
+        const SUB_INIT = 40, SUB_CHUNK = 40;
+        const subLimit = new Map();   // 主題編號 → 目前畫到第幾個單字（整頁重畫時沿用，畫面不會跳）
+        const subLimitFor = t => Math.min(t.subtasks.length, Math.max(SUB_INIT, subLimit.get(t.id) || 0));
+        const subMoreHtml = (t, lim) => `<div class="sub-more" data-topic="${t.id}"><button onclick="renderMoreSubs(${t.id})">顯示更多單字（還有 ${t.subtasks.length - lim} 個）</button></div>`;
+        const moreObserver = 'IntersectionObserver' in window
+            ? new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) renderMoreSubs(+e.target.dataset.topic); }), { rootMargin: '1200px 0px' })
+            : null;
+        function observeMore(root) { if (moreObserver && root) root.querySelectorAll('.sub-more').forEach(el => moreObserver.observe(el)); }
+        // 重畫前記下：畫面底部以上的單字都要留著（捲動位置才不會跳）；捲回上面時就少畫一點
+        function rememberSubLimit(card) {
+            const t = findMain(+card.dataset.id); if (!t) return;
+            if (isCollapsed(t)) { subLimit.delete(t.id); return; }
+            const items = card.querySelectorAll(':scope > .subtask-container > .subtask-item');
+            if (items.length <= SUB_INIT) { subLimit.delete(t.id); return; }
+            const bottom = window.innerHeight;
+            let lo = 0, hi = items.length - 1, k = -1;
+            while (lo <= hi) { const m = (lo + hi) >> 1; if (items[m].getBoundingClientRect().top < bottom) { k = m; lo = m + 1; } else hi = m - 1; }
+            subLimit.set(t.id, Math.max(SUB_INIT, k + 1 + SUB_CHUNK));
+        }
+        // 接著畫：沒給 upTo 就多畫一批；給了就畫到第 upTo 個
+        function renderMoreSubs(topicId, upTo) {
+            const t = findMain(topicId); if (!t || isCollapsed(t)) return;
+            const card = document.querySelector(`#taskList > .task-card[data-id="${topicId}"]`); if (!card) return;
+            const box = card.querySelector(':scope > .subtask-container'); if (!box) return;
+            const have = box.querySelectorAll(':scope > .subtask-item').length;
+            const want = Math.min(t.subtasks.length, upTo != null ? upTo : have + SUB_CHUNK);
+            if (want <= have) return;
+            const old = box.querySelector(':scope > .sub-more');
+            if (old) { if (moreObserver) moreObserver.unobserve(old); old.remove(); }
+            let html = t.subtasks.slice(have, want).map(sub => subItemHtml(sub, t)).join('');
+            if (want < t.subtasks.length) html += subMoreHtml(t, want);
+            const before = box.lastElementChild;
+            box.insertAdjacentHTML('beforeend', window.hiConvertHtml ? hiConvertHtml(html) : html);
+            if (window.hiConvertHtml) for (let el = before ? before.nextElementSibling : box.firstElementChild; el; el = el.nextElementSibling) el.dataset.hi = '1';
+            subLimit.set(topicId, want);
+            const more = box.querySelector(':scope > .sub-more');
+            // 重新觀察：畫完如果底部還在附近（例如已熟記的字被隱藏），會再接著畫下一批
+            if (more && moreObserver) requestAnimationFrame(() => { if (more.isConnected) moreObserver.observe(more); });
+            if (player.open && upTo == null) highlightPlaying(false);
+        }
+        // 要捲到某個單字／例句前，先確定它已經畫出來
+        function ensureSubRendered(subId) {
+            flushRender();
+            for (const t of tasks) {
+                const i = t.subtasks.findIndex(s => s.id === subId);
+                if (i >= 0) { if (!isCollapsed(t) && i >= subLimitFor(t) - 1) renderMoreSubs(t.id, i + 1 + 10); return; }
+            }
+        }
+        function ensureGrandRendered(gid) { const f = findGrand(gid); if (f) ensureSubRendered(f.s.id); }
+
         // 只重畫一個主題（展開／收合時用，不必整頁重畫）
         function rerenderCard(task) {
             flushRender();
             const old = document.querySelector(`#taskList > .task-card[data-id="${task.id}"]`);
             if (!old) { renderTasks(); return; }
-            old.replaceWith(buildCard(task));
+            rememberSubLimit(old);
+            if (moreObserver) old.querySelectorAll('.sub-more').forEach(el => moreObserver.unobserve(el));
+            const card = buildCard(task);
+            old.replaceWith(card); observeMore(card);
             if (player.open) highlightPlaying(false);
         }
 
